@@ -13,32 +13,95 @@ Muse is a full-stack Persian music streaming platform. This repository is the **
 
 ## 2. Repo layout (monorepo shape)
 
-```
-music/
-├── cmd/api/                 # API server entrypoint (main.go)
-├── cmd/worker/              # Background worker entrypoint
-├── cmd/migrate/             # One-shot embedded-migration runner (compose `migrate` svc)
-├── internal/                # All business logic (not importable outside module)
-│   ├── app/                 # bootstrap, DI container, routes, lifecycle
-│   ├── common/              # middleware, errors, pagination, response, validation
-│   ├── config/              # env/config loading (godotenv + typed structs)
-│   ├── modules/             # ~30 domain modules (catalog, auth, playlist, ...)
-│   ├── pkg/audioinfo/       # audio metadata helpers
-│   ├── platform/            # db, redis, opensearch, storage, ws, events, etc.
-│   └── workers/             # async workers (analytics, cleanup, recommendation); import worker lives in modules/importcmd/worker
-├── migrations/              # Goose SQL migrations
-├── frontend/                # Vue 3 SPA (git submodule; separate AGENTS.md)
-├── moja-ml-service/         # FastAPI + Celery + Whisper
-├── scripts/                 # migrate.sh, dev helpers
-├── docs/                    # architecture, ADRs-ish notes, agent state
-├── Makefile                 # canonical commands
-├── Dockerfile               # multi-stage API build (ARG CMD_DIR=api|worker|migrate)
-├── Dockerfile.worker        # multi-stage worker build (used by CI/deploy)
-├── docker-compose.yml       # production-style full stack (pg+redis+migrate+api+worker+frontend)
-├── fly.toml / railway.json / vercel.json  # deploy targets
-└── AGENTS.md                # this file
+The Go/Gin backend API (module `music`) lives under `backend/`; run all backend commands (`make test`, `make build`, `go ...`) from `backend/`. The root-level paths below are relative to `backend/`.
 
 ```
+music/
+├── backend/                    # Go/Gin backend API (module `music`)
+│   ├── cmd/api/                # API server entrypoint (main.go)
+│   ├── cmd/worker/             # Background worker entrypoint
+│   ├── cmd/migrate/            # One-shot embedded-migration runner (compose `migrate` svc)
+│   ├── internal/               # All business logic
+│   │   ├── app/                # bootstrap, DI container, routes, lifecycle
+│   │   ├── common/             # middleware, errors, pagination, response, validation
+│   │   ├── config/             # env/config loading (godotenv + typed structs)
+│   │   ├── modules/            # ~30 domain modules (catalog, auth, playlist, ...)
+│   │   ├── pkg/audioinfo/      # audio metadata helpers
+│   │   ├── platform/           # db, redis, opensearch, storage, ws, events, etc.
+│   │   └── workers/            # async workers
+│   ├── migrations/             # Goose SQL migrations
+│   ├── docs/                   # architecture, agent state, swagger, audit
+│   ├── Makefile                # canonical commands (run from backend/)
+│   ├── Dockerfile / Dockerfile.worker
+│   ├── docker-compose.yml      # pg+redis+migrate+api+worker(+frontend)
+│   ├── fly.toml / railway.json / vercel.json
+│   └── AGENTS.md               # backend-specific agent notes
+├── frontend/                   # Vue 3 SPA (git submodule; separate AGENTS.md)
+│   ├── src/
+│   │   ├── assets/             # CSS (main.css, fonts.css), fonts (Vazirmatn)
+│   │   ├── components/         # UI components by domain
+│   │   │   ├── admin/          # Admin dialogs, forms, cards, tables
+│   │   │   ├── auth/           # Login/Register forms, auth hero
+│   │   │   ├── common/         # Primitives: Button, Avatar, Dialog, Form, Loader, Skeleton, etc.
+│   │   │   ├── music/          # Music-specific: profile, home, player, social
+│   │   │   ├── social/         # Clubs, rooms, discussions, live stage
+│   │   │   ├── contribution/   # Contribution forms, leaderboard, history
+│   │   │   ├── gamification/   # XP bar, badges, challenges, leaderboard
+│   │   │   ├── tips/           # Tip button
+│   │   │   └── video/          # Video player, cards, now playing strip
+│   │   ├── composables/        # 50+ composables (useAuth, usePlayer, useLibrary, useUpload, etc.)
+│   │   │   └── social/         # Social-specific composables (useStageSocket, useRoomQueueSocket)
+│   │   ├── layouts/            # LayoutMusicApp, LayoutAuth, LayoutAdmin, LayoutEmpty
+│   │   ├── pages/              # Page components organized by domain
+│   │   │   ├── app/            # Main app pages (Home, Library, Playlists, Upload, Search, etc.)
+│   │   │   │   ├── home/       # Home page sections (Hero, Trending, Mood, AI Discoveries, etc.)
+│   │   │   │   └── recommendations/  # Recommendation sub-pages
+│   │   │   ├── admin/          # Admin pages (Dashboard, Users, Tracks, Catalog, Ingestion, etc.)
+│   │   │   ├── auth/           # Login, Register, Forgot Password
+│   │   │   ├── errors/         # 404, Maintenance
+│   │   │   └── onboarding/     # Genre onboarding
+│   │   ├── plugins/            # Axios client, request factory
+│   │   ├── router/             # Vue Router config + domain route files + middleware
+│   │   │   ├── middleware/     # Auth, login, maintenance guards
+│   │   │   └── routes/         # auth.ts, app.ts, admin.ts
+│   │   ├── services/           # API modules, audio engine, WebSocket, storage
+│   │   │   ├── api/            # Typed API modules (auth, catalog, library, uploads, social, etc.)
+│   │   │   ├── player/         # Audio engine, queue manager, preload, media session
+│   │   │   ├── socket/         # WebSocket client
+│   │   │   └── storage/        # Safe localStorage wrapper
+│   │   ├── stores/             # Pinia stores (user-auth, player, permissions, feature-flags, etc.)
+│   │   ├── types/              # TypeScript type definitions
+│   │   ├── utils/              # PrimeVue preset, Persian utilities, formatters, helpers
+│   │   ├── locales/            # i18n (fa.json, en.json)
+│   │   ├── mocks/              # MSW handlers for testing
+│   │   ├── tests/              # Unit tests for composables, stores, router
+│   │   ├── App.vue             # Root component with PlayerBar
+│   │   └── main.ts             # App entry point
+│   ├── tests/                  # Playwright e2e tests
+│   ├── docs/                   # STATUS.md, TOOLING_PLAN.md
+│   ├── contracts/              # Pinned openapi.json from backend
+│   ├── public/                 # Static assets
+│   ├── AGENT.md                # Frontend-specific agent notes
+│   ├── PERFORMANCE.md          # Performance guidelines
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   ├── eslint.config.ts
+│   ├── vitest.config.ts
+│   ├── playwright.config.ts
+│   ├── Dockerfile
+│   ├── vercel.json
+│   └── .env.example
+├── moja-ml-service/            # FastAPI + Celery + Whisper
+├── scripts/                    # migrate.sh, dev helpers
+└── AGENTS.md                   # this file (repo root)
+```
+
+## Auth & Authorization
+
+Auth work is governed by `backend/docs/agent/AUTH_LOOP.md` (AUTH_LOOP protocol) and tracked in `backend/docs/agent/REGRESSION.md` (regression ledger). Current implemented state and the phone+OTP decision live in `backend/docs/agent/STATE.md` and `backend/docs/agent/BACKLOG.md`.
+
+Do not run migrations on production, rotate secrets, or change deploy config (human-only).
 
 Anything under `frontend/` is owned by the frontend repo; do not edit it from here unless the task explicitly crosses the seam (keep the contract stable).
 
@@ -64,7 +127,7 @@ Anything under `frontend/` is owned by the frontend repo; do not edit it from he
 
 Do not swap a stack choice without a decision note in `docs/`.
 
-## 4. Entry points and boot
+## 4. Entry points and boot (run from `backend/`)
 
 - `cmd/api/main.go`: signal-aware server bootstrap (config, tracing, Sentry, routes, workers, graceful shutdown). Also contains Swagger glue.
 - `cmd/worker/main.go`: standalone worker binary.
@@ -129,6 +192,94 @@ Frontend commands live in `frontend/` (`npm run lint`, `npx vitest run`, `npx vu
 
 CI gate: `go test ./... -race -count=1` + lint + build; coverage threshold currently 30%. Fix the first error only, then rerun.
 
+## 6.1 Frontend Stack (run from `frontend/`)
+
+| Concern | Choice |
+|---|---|
+| Framework | Vue 3 (Composition API + `<script setup>`), TypeScript strict |
+| Build | Vite 7 |
+| State | Pinia 3 |
+| UI Components | PrimeVue 4 + Tailwind CSS v4 |
+| Routing | Vue Router 4 |
+| HTTP Client | Axios + custom request factory |
+| Validation | Zod 4 |
+| i18n | vue-i18n (fa/en, RTL-first) |
+| Testing | Vitest (unit), Playwright (e2e), axe (a11y) |
+| Lint/Format | ESLint + Prettier + Stylelint |
+
+Do not swap a stack choice without a decision note in `docs/`.
+
+## 6.2 Frontend Commands (run from `frontend/`)
+
+```bash
+npm run dev            # Vite dev server with HMR (port 5173)
+npm run build          # Type-check + production build
+npm run lint           # ESLint check
+npm run type-check     # vue-tsc type check
+npm run test:unit      # Vitest unit tests
+npm run test:e2e       # Playwright e2e tests
+npm run audit:ci       # Production-only npm audit
+npm run api:types      # Regenerate schema.d.ts from contracts/openapi.json
+npm run api:pull       # Download openapi.json from API + regenerate types
+```
+
+## 6.3 Frontend Key Patterns
+
+### Component organization
+Components are grouped by domain in `src/components/`:
+- `admin/` — Admin dialogs, forms, cards, tables
+- `auth/` — Login/Register forms, auth hero
+- `common/` — Primitives: Button, Avatar, Dialog, Form, Loader, Skeleton, etc.
+- `music/` — Music-specific: profile, home, player, social
+- `social/` — Clubs, rooms, discussions, live stage
+- `contribution/` — Contribution forms, leaderboard, history
+- `gamification/` — XP bar, badges, challenges, leaderboard
+- `tips/` — Tip button
+- `video/` — Video player, cards, now playing strip
+
+### Composable pattern
+50+ composables in `src/composables/` (and `src/composables/social/`):
+- Core: `useAuth`, `usePlayer`, `useLibrary`, `useUpload`, `useCatalogSearch`, etc.
+- Social: `useStageSocket`, `useRoomQueueSocket`, `useSocialShare`, etc.
+- Utilities: `useTheme`, `useRTL`, `usePermissions`, `useFeatureFlags`, etc.
+
+### Service layer
+`src/services/` isolates external integrations:
+- `api/` — Typed API modules (auth, catalog, library, uploads, social, recommendations, etc.)
+- `player/` — Audio engine, queue manager, preload, media session
+- `socket/` — WebSocket client
+- `storage/` — Safe localStorage wrapper
+
+### State management
+Pinia stores in `src/stores/`:
+- `user-auth` — Authentication state, tokens, user profile
+- `player` — Playback state, queue, history
+- `permissions` — Role-based permissions
+- `feature-flags` — Runtime feature flags
+- `locale` — i18n locale state
+- `maintenance` — Maintenance mode state
+- `page-loader` — Page loading states
+
+### Routing
+Vue Router in `src/router/`:
+- `routes/` — Domain route files: `auth.ts`, `app.ts`, `admin.ts`
+- `middleware/` — Guards: `auth-guard`, `login-guard`, `maintenance-guard`
+- Layouts: `LayoutMusicApp`, `LayoutAuth`, `LayoutAdmin`, `LayoutEmpty`
+
+### Pages
+Page components in `src/pages/` organized by domain:
+- `app/` — Main app pages (Home, Library, Playlists, Upload, Search, etc.)
+- `admin/` — Admin pages (Dashboard, Users, Tracks, Catalog, Ingestion, etc.)
+- `auth/` — Login, Register, Forgot Password
+- `errors/` — 404, Maintenance
+- `onboarding/` — Genre onboarding
+
+### i18n & RTL
+- Default locale: Persian (`fa`), English (`en`) supported
+- RTL-first CSS using logical properties
+- Vazirmatn font self-hosted
+- Locale persisted in localStorage
+
 ## 7. Database and migrations
 
 - Goose SQL migrations in `migrations/`.
@@ -146,6 +297,9 @@ See `.env.example` (do not commit `.env`). Key vars:
 - `CORS_ALLOWED_ORIGINS` (exact origins, no wildcard)
 - payment keys (`IDPAY_*`, `ZARINPAL_*`), ML/external service keys, storage keys
 - tracing/Sentry (`SENTRY_DSN`, OTLP endpoint)
+
+Frontend (run from `frontend/`):
+- `VITE_API_BASE_URL` — API base URL (e.g., `http://localhost:3000` or production URL)
 
 `internal/config/env`/`app.go` etc. own validation; add new fields there, not scattered.
 
