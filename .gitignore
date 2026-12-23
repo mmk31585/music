@@ -2,6 +2,7 @@
 tmp
 uploads
 .env
+.env.vercel
 # Copilot session audit logs
 logs/
 
