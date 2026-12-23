@@ -1,0 +1,131 @@
+{
+  "skills": {
+    "capacitor-foldable": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "06a79815d6fe3c20a193a0e740d7757534b36fec276cea56d8da5c02f28a3f1c",
+      "skillPath": "skills/capacitor-foldable/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-analytics": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "03dafb0e812117d6bd3b5c0e34556c09565f149ff17b596b190cd48739ccc43a",
+      "skillPath": "skills/ionic-analytics/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-angular": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "099505e4f06132dbfc445df26439277df577e357b7c9430f68a8da15f88db907",
+      "skillPath": "skills/ionic-angular/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-app-icon-splash": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "f8d7c7445c7c973e1fbe78cc076ba69d58126faa6a1970d1408bff530de26ff2",
+      "skillPath": "skills/ionic-app-icon-splash/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-apple-sign-in": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "71ccb5e0f39677c85003a565ffdbe1fc846e92b4aa12488e0ab0327b392d519a",
+      "skillPath": "skills/ionic-apple-sign-in/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-att": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "8154b7a3f1d9fc00e71ac5d4584f6b163b41ff092836c6fa795278ae6cef9a84",
+      "skillPath": "skills/ionic-att/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-biometric-auth": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "c51a1b70872345e304cc12bb2f3c7dd3d501c88afe26bd30ba6b382da361feeb",
+      "skillPath": "skills/ionic-biometric-auth/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-cmp-consent": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "5df40ea328219c8174d8a9ec8d4f2a2f52af8f636ab98f989db488901ca625d0",
+      "skillPath": "skills/ionic-cmp-consent/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-deep-links": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "29199446716900a7e6d0ba7254e5481fdbbf944bb7af148681b383d61038f790",
+      "skillPath": "skills/ionic-deep-links/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-firebase": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "d98862be7e7d4fac638bab66812f3668318632992fafaa27e47298486a918228",
+      "skillPath": "skills/ionic-firebase/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-in-app-review": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "be1e9f8ac96a4966ff027670011a591d597e01604b86801911d593eb211e7fa0",
+      "skillPath": "skills/ionic-in-app-review/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-local-notifications": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "730049cc6d69ec1a4e611182721cc784d02a43f573bc98279f8946c2a784300e",
+      "skillPath": "skills/ionic-local-notifications/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-native-essentials": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "d7c336584cd429dac984e99b280af26c1a82e4221a3384dde0dcb9e68cc001a6",
+      "skillPath": "skills/ionic-native-essentials/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-react": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "7247efde3f8344f19efeddf2cc44c9cea452c794a4fe6863b002241cc698d320",
+      "skillPath": "skills/ionic-react/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-sentry": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "afb5b39155b3e2c4fac2556ee3ce4025346a43a3783b75dfcb9a304d9285dd7d",
+      "skillPath": "skills/ionic-sentry/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-shared": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "0d78af54cdf0d84e0c9fd93770d7e7903386a1ecf0dd81b1a299eec4feb618bb",
+      "skillPath": "skills/ionic-shared/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-supabase": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "7193aca62e335c9cc2cc194ad26a08b06500fc185b68211a5d48b19ffc0cec64",
+      "skillPath": "skills/ionic-supabase/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    },
+    "ionic-vue": {
+      "commit": "dabc574afb059528c343e925e7ab347a0e08e8a8",
+      "computedHash": "12a3c29c707b28bdf8c30c729b7dda9a216e7f9aab9473e008fb936b10d5bd1c",
+      "skillPath": "skills/ionic-vue/SKILL.md",
+      "source": "erkamyaman/ionic-capacitor-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
