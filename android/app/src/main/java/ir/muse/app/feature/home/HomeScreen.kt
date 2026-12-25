@@ -168,14 +168,14 @@ fun HomeScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    MuseShimmerBox(Modifier.fillMaxWidth().height(124.dp), RoundedCornerShape(22.dp))
+                    MuseShimmerBox(Modifier.fillMaxWidth().height(124.dp), RoundedCornerShape(28.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MuseShimmerBox(Modifier.size(148.dp), RoundedCornerShape(16.dp))
-                        MuseShimmerBox(Modifier.size(148.dp), RoundedCornerShape(16.dp))
+                        MuseShimmerBox(Modifier.size(148.dp), RoundedCornerShape(20.dp))
+                        MuseShimmerBox(Modifier.size(148.dp), RoundedCornerShape(20.dp))
                     }
-                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(14.dp))
-                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(14.dp))
-                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(14.dp))
+                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(18.dp))
+                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(18.dp))
+                    MuseShimmerBox(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(18.dp))
                 }
             }
         } else if (error != null) {

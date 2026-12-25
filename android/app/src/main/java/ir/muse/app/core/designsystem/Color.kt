@@ -2,16 +2,16 @@ package ir.muse.app.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 
-// Tehran After Dark — exact palette matching frontend/DESIGN.md
-val CanvasObsidian = Color(0xFF07080B)
-val SurfaceSidebar = Color(0xFF0A0B10)
-val Surface1 = Color(0xFF0D0F14)
-val Surface2 = Color(0xFF13151D)
-val Surface3 = Color(0xFF191C26)
-val Surface4 = Color(0xFF202430)
-val Surface5 = Color(0xFF282C3B)
-val SurfacePopover = Color(0xFF171A24)
-val SurfaceDialog = Color(0xFF141720)
+// Tehran After Dark — richer deep obsidian palette
+val CanvasObsidian = Color(0xFF0A0C12)
+val SurfaceSidebar = Color(0xFF0D1018)
+val Surface1 = Color(0xFF11141E)
+val Surface2 = Color(0xFF171B28)
+val Surface3 = Color(0xFF1E2333)
+val Surface4 = Color(0xFF262C3F)
+val Surface5 = Color(0xFF2F364C)
+val SurfacePopover = Color(0xFF1A1E2B)
+val SurfaceDialog = Color(0xFF161A26)
 
 val Turquoise = Color(0xFF2DD4BF)
 val TurquoiseHover = Color(0xFF5EEAD4)

@@ -181,12 +181,11 @@ fun LibraryScreen(
                 IconButton(
                     onClick = { showCreateDialog = true },
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(Surface2)
-                        .border(1.dp, BorderSubtle, CircleShape),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "ساخت پلی‌لیست", tint = Turquoise)
+                    Icon(Icons.Rounded.Add, contentDescription = "ساخت پلی‌لیست", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -239,16 +238,15 @@ fun LibraryScreen(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) Turquoise else Surface2)
-                            .border(1.dp, if (selected) Turquoise else BorderSubtle, CircleShape)
+                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable { activeTab = tab }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(tab.label, style = MaterialTheme.typography.labelLarge, color = if (selected) OnTurquoise else TextSecondary)
+                        Text(tab.label, style = MaterialTheme.typography.labelLarge, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                         if (count > 0) {
-                            Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = if (selected) OnTurquoise.copy(alpha = 0.8f) else TextTertiary)
+                            Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else TextTertiary)
                         }
                     }
                 }

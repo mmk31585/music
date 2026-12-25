@@ -1,7 +1,10 @@
 package ir.muse.app.feature.player
 
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -115,6 +118,15 @@ import java.util.Locale
  */
 class LockScreenPlayerActivity : ComponentActivity() {
 
+    // Close immediately once the user unlocks the device so only the lock screen shows it
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_USER_PRESENT) {
+                finish()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -126,6 +138,17 @@ class LockScreenPlayerActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
 
+        // Never linger if launched while already unlocked
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (km != null && !km.isKeyguardLocked) {
+            finish()
+            return
+        }
+
+        runCatching {
+            registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT))
+        }
+
         val container = (application as MuseApplication).container
         container.playbackController.connect()
 
@@ -136,15 +159,28 @@ class LockScreenPlayerActivity : ComponentActivity() {
                     container = container,
                     onClose = { finish() },
                     onRequestUnlock = {
-                        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && km != null) {
-                            km.requestDismissKeyguard(this, null)
+                        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguard != null) {
+                            keyguard.requestDismissKeyguard(this, null)
                         }
                         finish()
                     },
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (km != null && !km.isKeyguardLocked) {
+            finish()
+        }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(unlockReceiver) }
+        super.onDestroy()
     }
 }
 
@@ -234,18 +270,18 @@ private fun LockScreenPlayerScreen(
                 IconButton(
                     onClick = onRequestUnlock,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(Surface2.copy(alpha = 0.55f)),
+                        .background(Surface2),
                 ) {
                     Icon(Icons.Rounded.LockOpen, contentDescription = "باز کردن قفل", tint = TextPrimary, modifier = Modifier.size(20.dp))
                 }
                 IconButton(
                     onClick = onClose,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(Surface2.copy(alpha = 0.55f)),
+                        .background(Surface2),
                 ) {
                     Icon(Icons.Rounded.Close, contentDescription = "بستن", tint = TextPrimary, modifier = Modifier.size(20.dp))
                 }
@@ -268,10 +304,9 @@ private fun LockScreenPlayerScreen(
                             url = track.coverUrl,
                             contentDescription = track.title,
                             modifier = Modifier
-                                .fillMaxWidth(0.76f)
-                                .aspectRatio(1f)
-                                .border(1.dp, BorderSubtle, RoundedCornerShape(24.dp)),
-                            shape = RoundedCornerShape(24.dp),
+                                .fillMaxWidth(0.90f)
+                                .aspectRatio(1f),
+                            shape = RoundedCornerShape(28.dp),
                             iconSize = 60.dp,
                         )
                         Spacer(Modifier.height(20.dp))
@@ -509,7 +544,7 @@ private fun LockScreenPlayerScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CircleShape)
-                .background(Surface2.copy(alpha = 0.45f))
+                .background(Surface2)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,

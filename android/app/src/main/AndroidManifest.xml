@@ -22,7 +22,6 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:showWhenLocked="true"
             android:theme="@style/Theme.Muse.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

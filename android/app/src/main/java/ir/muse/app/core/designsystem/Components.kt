@@ -88,7 +88,7 @@ fun MuseArtworkImage(
     url: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     iconSize: Dp = 24.dp,
 ) {
     Box(
@@ -124,7 +124,7 @@ fun MuseArtworkImage(
 @Composable
 fun MuseShimmerBox(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(10.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
 ) {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateState = transition.animateFloat(
@@ -178,7 +178,7 @@ fun MuseSectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Turquoise,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -195,7 +195,7 @@ fun MuseTrackCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
@@ -206,7 +206,7 @@ fun MuseTrackCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(20.dp),
                 iconSize = 36.dp,
             )
             Box(
@@ -215,13 +215,13 @@ fun MuseTrackCard(
                     .padding(8.dp)
                     .size(34.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Turquoise),
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = "پخش",
-                    tint = OnTurquoise,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -255,8 +255,8 @@ fun MuseTrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isActive) TurquoiseSubtle else CanvasObsidian.copy(alpha = 0f))
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,14 +265,14 @@ fun MuseTrackRow(
             url = track.coverUrl,
             contentDescription = track.title,
             modifier = Modifier.size(52.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(14.dp),
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isActive) Turquoise else TextPrimary,
+                color = if (isActive) MaterialTheme.colorScheme.primary else TextPrimary,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -337,9 +337,10 @@ fun MuseEmptyState(
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onAction,
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Turquoise,
-                    contentColor = OnTurquoise,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
                 Text(actionLabel)
@@ -369,6 +370,7 @@ fun MuseErrorState(
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = onRetry,
+            shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Surface3,
                 contentColor = TextPrimary,

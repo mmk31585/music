@@ -47,9 +47,9 @@ class AppContainer(context: Context) {
     val tokenStorage = SecureTokenStorage(appContext)
     val userPreferences = UserPreferencesStore(appContext)
 
-    // 250 MB LRU disk cache for streamed audio chunks (instant replay, seek, offline playback)
+    // 250 MB persistent LRU audio cache stored in filesDir so Android does NOT purge it on app updates
     val audioCache: SimpleCache by lazy {
-        val cacheDir = File(appContext.cacheDir, "muse_audio_cache")
+        val cacheDir = File(appContext.filesDir, "muse_audio_cache")
         val evictor = LeastRecentlyUsedCacheEvictor(250L * 1024L * 1024L)
         SimpleCache(cacheDir, evictor, StandaloneDatabaseProvider(appContext))
     }

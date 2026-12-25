@@ -149,10 +149,9 @@ fun MiniPlayerBar(
             .graphicsLayer {
                 translationX = dragX.value * 0.35f
             }
-            .shadow(6.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .background(Surface1.copy(alpha = 0.96f))
-            .border(1.dp, BorderDefault, RoundedCornerShape(18.dp))
+            .shadow(8.dp, RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
+            .background(Surface2)
             .pointerInput(Unit) {
                 var totalDragY = 0f
                 detectVerticalDragGestures(
@@ -201,7 +200,7 @@ fun MiniPlayerBar(
                 url = track.coverUrl,
                 contentDescription = track.title,
                 modifier = Modifier.size(46.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -265,6 +264,8 @@ fun FullscreenPlayerScreen(
     onDismiss: () -> Unit,
     isGuest: Boolean = false,
     deviceSyncManager: DeviceSyncManager? = null,
+    onOpenArtist: ((String) -> Unit)? = null,
+    onOpenAlbum: ((String) -> Unit)? = null,
 ) {
     val track = state.currentTrack ?: return
     val accent = rememberTrackAccentColor(track.coverUrl, MaterialTheme.colorScheme.primary)
@@ -484,7 +485,7 @@ fun FullscreenPlayerScreen(
             .then(if (activeTab == PlayerTab.ARTWORK) headerDragModifier else Modifier)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         // Subtle mobile drag handle pill (push down to close)
         Box(
@@ -525,9 +526,15 @@ fun FullscreenPlayerScreen(
                     Text(
                         text = track.albumTitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextTertiary,
+                        color = if (track.albumId.isNotBlank() && onOpenAlbum != null) accent else TextTertiary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = if (track.albumId.isNotBlank() && onOpenAlbum != null) {
+                            Modifier.clickable {
+                                onDismiss()
+                                onOpenAlbum(track.albumId)
+                            }
+                        } else Modifier,
                     )
                 }
             }
@@ -670,7 +677,7 @@ fun FullscreenPlayerScreen(
                                     modifier = Modifier
                                         .graphicsLayer {
                                             val dir = if (dragPx < 0f) 1f else -1f
-                                            translationX = dragPx + dir * containerWidthPx * 0.88f
+                                            translationX = dragPx + dir * containerWidthPx * 0.90f
                                             val s = 0.88f + dragFraction * 0.12f
                                             scaleX = s
                                             scaleY = s
@@ -683,10 +690,9 @@ fun FullscreenPlayerScreen(
                                         url = peekTrack.coverUrl,
                                         contentDescription = peekTrack.title,
                                         modifier = Modifier
-                                            .fillMaxWidth(0.76f)
-                                            .aspectRatio(1f)
-                                            .border(1.dp, BorderSubtle, RoundedCornerShape(26.dp)),
-                                        shape = RoundedCornerShape(26.dp),
+                                            .fillMaxWidth(0.88f)
+                                            .aspectRatio(1f),
+                                        shape = RoundedCornerShape(28.dp),
                                         iconSize = 52.dp,
                                     )
                                     Text(
@@ -699,13 +705,13 @@ fun FullscreenPlayerScreen(
                                 }
                             }
 
-                            // Active track artwork
+                            // Active track artwork — full-bleed square centered evenly between header & lyrics
                             Box(contentAlignment = Alignment.Center) {
                                 MuseArtworkImage(
                                     url = track.coverUrl,
                                     contentDescription = track.title,
                                     modifier = Modifier
-                                        .fillMaxWidth(0.84f)
+                                        .fillMaxWidth(0.98f)
                                         .aspectRatio(1f)
                                         .graphicsLayer {
                                             val s = artworkScaleState.value * (1f - dragFraction * 0.10f)
@@ -713,9 +719,8 @@ fun FullscreenPlayerScreen(
                                             scaleX = s
                                             scaleY = s
                                             alpha = (1f - dragFraction * 0.35f).coerceIn(0.6f, 1f)
-                                        }
-                                        .border(1.dp, BorderSubtle, RoundedCornerShape(26.dp)),
-                                    shape = RoundedCornerShape(26.dp),
+                                        },
+                                    shape = RoundedCornerShape(28.dp),
                                     iconSize = 64.dp,
                                 )
 
@@ -998,7 +1003,19 @@ fun FullscreenPlayerScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artistName, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = track.artistName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (track.artistId.isNotBlank() && onOpenArtist != null) accent else TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (track.artistId.isNotBlank() && onOpenArtist != null) {
+                        Modifier.clickable {
+                            onDismiss()
+                            onOpenArtist(track.artistId)
+                        }
+                    } else Modifier,
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!isGuest && deviceSyncManager != null) {

@@ -190,23 +190,22 @@ fun SearchScreen(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) Turquoise else Surface2)
-                            .border(1.dp, if (selected) Turquoise else BorderSubtle, CircleShape)
+                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable { activeTab = tab }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) OnTurquoise else TextSecondary,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (count > 0) {
                             Text(
                                 text = count.toString(),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) OnTurquoise.copy(alpha = 0.8f) else TextTertiary,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else TextTertiary,
                             )
                         }
                     }
@@ -266,13 +265,13 @@ fun SearchScreen(
                                     Text(
                                         text = genre,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = OnTurquoise,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier
                                             .clip(CircleShape)
-                                            .background(Turquoise.copy(alpha = 0.88f))
+                                            .background(MaterialTheme.colorScheme.primary)
                                             .clickable { query = genre }
-                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                            .padding(horizontal = 18.dp, vertical = 11.dp),
                                     )
                                 }
                             }
@@ -311,10 +310,39 @@ fun SearchScreen(
             }
 
             else -> {
+                val suggestions = remember(results, query) {
+                    val q = query.trim()
+                    buildList {
+                        results.artists.take(3).forEach { add(it.name) }
+                        results.albums.take(2).forEach { add(it.title) }
+                        results.tracks.take(3).forEach { add(it.title) }
+                    }.distinct().filter { it.isNotBlank() && !it.equals(q, ignoreCase = true) }.take(6)
+                }
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 168.dp, top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (suggestions.isNotEmpty() && activeTab == SearchTab.ALL) {
+                        item {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(suggestions, key = { "sug_$it" }) { sug ->
+                                    Text(
+                                        text = sug,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                            .clickable { query = sug }
+                                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if ((activeTab == SearchTab.ALL || activeTab == SearchTab.TRACKS) && results.tracks.isNotEmpty()) {
                         item { MuseSectionHeader(title = "آهنگ‌ها") }
                         items(results.tracks, key = { "tr_${it.id}" }) { track ->

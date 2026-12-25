@@ -109,9 +109,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -370,13 +367,13 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
                                     }
 
                                     NavigationBar(
-                                        containerColor = Surface1.copy(alpha = 0.98f),
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                         tonalElevation = 0.dp,
                                     ) {
                                         val itemColors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = Turquoise,
-                                            unselectedIconColor = TextTertiary,
-                                            indicatorColor = TurquoiseSubtle,
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                         )
                                         NavigationBarItem(
                                             selected = activeTab == MainTab.HOME && activeDetail == null,
@@ -417,6 +414,8 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
                                 onDismiss = { showPlayer = false },
                                 isGuest = isGuest,
                                 deviceSyncManager = container.deviceSyncManager,
+                                onOpenArtist = { id -> activeDetail = DetailTarget.Artist(id) },
+                                onOpenAlbum = { id -> activeDetail = DetailTarget.Album(id) },
                             )
                         }
                     }

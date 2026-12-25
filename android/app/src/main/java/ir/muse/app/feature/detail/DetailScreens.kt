@@ -214,12 +214,11 @@ fun DetailScreen(
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(Surface2.copy(alpha = 0.7f))
-                    .border(1.dp, BorderSubtle, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "بازگشت", tint = TextPrimary)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "بازگشت", tint = MaterialTheme.colorScheme.onSurface)
             }
             if (target is DetailTarget.Playlist && !isGuest) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,22 +228,20 @@ fun DetailScreen(
                             showRenameDialog = true
                         },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(Surface2.copy(alpha = 0.7f))
-                            .border(1.dp, BorderSubtle, CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     ) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "تغییر نام پلی‌لیست", tint = TextPrimary)
+                        Icon(Icons.Rounded.Edit, contentDescription = "تغییر نام پلی‌لیست", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     IconButton(
                         onClick = { showDeleteConfirm = true },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(Surface2.copy(alpha = 0.7f))
-                            .border(1.dp, BorderSubtle, CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف پلی‌لیست", tint = DangerCoral)
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف پلی‌لیست", tint = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -308,7 +305,10 @@ fun DetailScreen(
                                         Button(
                                             onClick = { onPlayTrack(tracks.first(), tracks) },
                                             shape = CircleShape,
-                                            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            ),
                                             modifier = Modifier.height(48.dp),
                                         ) {
                                             Icon(Icons.Rounded.PlayArrow, contentDescription = null)
