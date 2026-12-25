@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -70,6 +71,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -122,6 +124,7 @@ import ir.muse.app.domain.model.PlaybackState
 import ir.muse.app.domain.model.Playlist
 import ir.muse.app.domain.model.RepeatMode
 import ir.muse.app.playback.controller.PlaybackController
+import ir.muse.app.playback.sync.DeviceSyncManager
 import kotlinx.coroutines.launch
 
 @Composable
@@ -261,6 +264,7 @@ fun FullscreenPlayerScreen(
     musicRepository: MusicRepository,
     onDismiss: () -> Unit,
     isGuest: Boolean = false,
+    deviceSyncManager: DeviceSyncManager? = null,
 ) {
     val track = state.currentTrack ?: return
     val accent = rememberTrackAccentColor(track.coverUrl, MaterialTheme.colorScheme.primary)
@@ -306,6 +310,65 @@ fun FullscreenPlayerScreen(
     var showHeartBurst by remember { mutableStateOf(false) }
     var sleepTimerMinutes by remember { mutableStateOf<Int?>(null) }
     var showSleepDialog by remember { mutableStateOf(false) }
+    var showDevicesDialog by remember { mutableStateOf(false) }
+
+    if (showDevicesDialog && deviceSyncManager != null) {
+        val remoteDevices = deviceSyncManager.devices.collectAsState().value
+        LaunchedEffect(Unit) { deviceSyncManager.refreshDevices() }
+        AlertDialog(
+            onDismissRequest = { showDevicesDialog = false },
+            containerColor = SurfaceDialog,
+            title = { Text("دستگاه‌های متصل", color = TextPrimary) },
+            text = {
+                if (remoteDevices.isEmpty()) {
+                    Text(
+                        text = "دستگاه آنلاین دیگری روی این حساب پیدا نشد. برنامه وب را باز کن.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        remoteDevices.forEach { dev ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(Surface2)
+                                    .clickable {
+                                        deviceSyncManager.sendRemoteCommandOrTransfer(dev.deviceId, "TRANSFER")
+                                        showDevicesDialog = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = dev.deviceName?.takeIf { it.isNotBlank() } ?: dev.deviceType,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = if (dev.online) "آنلاین — لمس برای انتقال پخش" else "آفلاین",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (dev.online) accent else TextTertiary,
+                                    )
+                                }
+                                Icon(Icons.Rounded.Devices, contentDescription = null, tint = if (dev.online) accent else TextTertiary)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDevicesDialog = false }) {
+                    Text("بستن", color = TextSecondary)
+                }
+            },
+        )
+    }
 
     LaunchedEffect(sleepTimerMinutes) {
         val mins = sleepTimerMinutes ?: return@LaunchedEffect
@@ -938,6 +1001,18 @@ fun FullscreenPlayerScreen(
                 Text(track.artistName, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!isGuest && deviceSyncManager != null) {
+                    IconButton(
+                        onClick = { showDevicesDialog = true },
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Devices,
+                            contentDescription = "دستگاه‌های متصل",
+                            tint = TextSecondary,
+                        )
+                    }
+                }
                 IconButton(
                     onClick = { showSleepDialog = true },
                     modifier = Modifier.size(44.dp),

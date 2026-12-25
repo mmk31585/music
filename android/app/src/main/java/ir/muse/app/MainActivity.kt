@@ -416,6 +416,7 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
                                 musicRepository = container.musicRepository,
                                 onDismiss = { showPlayer = false },
                                 isGuest = isGuest,
+                                deviceSyncManager = container.deviceSyncManager,
                             )
                         }
                     }

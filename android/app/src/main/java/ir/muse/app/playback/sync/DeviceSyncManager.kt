@@ -13,6 +13,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -32,7 +35,9 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Query
 import java.util.UUID
 
 @Serializable
@@ -40,6 +45,29 @@ data class DeviceRegisterBody(
     val deviceId: String,
     val deviceName: String,
     val deviceType: String = "phone",
+)
+
+@Serializable
+data class ConnectedDeviceDto(
+    val id: String = "",
+    val deviceId: String = "",
+    val deviceName: String? = null,
+    val deviceType: String = "web",
+    val online: Boolean = false,
+)
+
+@Serializable
+data class DevicesListDto(
+    val devices: List<ConnectedDeviceDto> = emptyList(),
+)
+
+@Serializable
+data class RelayCommandDto(
+    val command: String = "",
+    val targetDeviceId: String = "",
+    val sourceDeviceId: String? = null,
+    val transferId: String? = null,
+    val payload: JsonObject? = null,
 )
 
 @Serializable
@@ -51,6 +79,18 @@ data class TicketResponseDto(
 interface DeviceRealtimeApi {
     @POST("devices")
     suspend fun registerDevice(@Body body: DeviceRegisterBody): ApiEnvelope<JsonObject>
+
+    @GET("devices")
+    suspend fun listDevices(): ApiEnvelope<DevicesListDto>
+
+    @POST("devices/state")
+    suspend fun postPlaybackState(@Body body: JsonObject): ApiEnvelope<JsonObject>
+
+    @POST("devices/commands")
+    suspend fun sendCommand(@Body body: JsonObject): ApiEnvelope<JsonObject>
+
+    @GET("devices/commands")
+    suspend fun pollCommands(@Query("deviceId") deviceId: String): ApiEnvelope<List<RelayCommandDto>>
 
     @POST("realtime/ticket")
     suspend fun issueTicket(@Body body: JsonObject = buildJsonObject {}): ApiEnvelope<TicketResponseDto>
@@ -85,6 +125,79 @@ class DeviceSyncManager(
     private var connectJob: Job? = null
     private var heartbeatJob: Job? = null
     private var stateBroadcastJob: Job? = null
+    private var restPollJob: Job? = null
+
+    private val _devices = MutableStateFlow<List<ConnectedDeviceDto>>(emptyList())
+    val devices: StateFlow<List<ConnectedDeviceDto>> = _devices.asStateFlow()
+
+    fun refreshDevices() {
+        scope.launch {
+            runCatching { api.listDevices().data?.devices.orEmpty() }
+                .onSuccess { list ->
+                    _devices.value = list.filter { it.deviceId != deviceId && it.deviceId != sessionDeviceId }
+                }
+        }
+    }
+
+    fun sendRemoteCommandOrTransfer(targetDeviceId: String, command: String = "TRANSFER") {
+        val state = playbackController.state.value
+        val track = state.currentTrack
+        scope.launch {
+            val payload = buildJsonObject {
+                put("activeDeviceId", deviceId)
+                if (track != null) {
+                    put("trackId", track.id)
+                    put("title", track.title)
+                    put("artist", track.artistName)
+                    track.coverUrl?.let { put("coverUrl", it) }
+                }
+                put("positionMs", state.positionMs)
+                put("durationMs", state.durationMs)
+                put("isPlaying", state.isPlaying)
+                put("shuffle", state.shuffleEnabled)
+            }
+            if (ws != null) {
+                val frame = if (command == "TRANSFER") {
+                    buildJsonObject {
+                        put("type", "device.transfer")
+                        put(
+                            "payload",
+                            buildJsonObject {
+                                put("sourceDeviceId", deviceId)
+                                put("targetDeviceId", targetDeviceId)
+                                put("transferId", UUID.randomUUID().toString())
+                                put("snapshot", payload)
+                            },
+                        )
+                    }
+                } else {
+                    buildJsonObject {
+                        put("type", "playback.command")
+                        put(
+                            "payload",
+                            buildJsonObject {
+                                put("command", command)
+                                put("sourceDeviceId", deviceId)
+                                put("targetDeviceId", targetDeviceId)
+                            },
+                        )
+                    }
+                }
+                ws?.send(frame.toString())
+            }
+            // Also send via REST relay so serverless deployments receive it too
+            runCatching {
+                api.sendCommand(
+                    buildJsonObject {
+                        put("command", command)
+                        put("targetDeviceId", targetDeviceId)
+                        put("sourceDeviceId", deviceId)
+                        put("payload", payload)
+                    },
+                )
+            }
+        }
+    }
 
     fun start() {
         if (active) return
@@ -101,14 +214,32 @@ class DeviceSyncManager(
             }.onFailure {
                 Log.w("MuseDeviceSync", "registerDevice failed: ${it.message}")
             }
+            refreshDevices()
             connectLoop()
+        }
+        restPollJob = scope.launch {
+            while (active) {
+                runCatching {
+                    val cmds = api.pollCommands(deviceId).data.orEmpty()
+                    cmds.forEach { cmd ->
+                        scope.launch(Dispatchers.Main.immediate) {
+                            if (cmd.command == "TRANSFER") {
+                                handleTransfer(cmd.transferId, deviceId, cmd.payload)
+                            } else {
+                                applyRemoteCommand(cmd.command, cmd.payload ?: buildJsonObject {})
+                            }
+                        }
+                    }
+                }
+                delay(3_000L)
+            }
         }
         stateBroadcastJob = scope.launch {
             playbackController.state
                 .map { Triple(it.currentTrack?.id, it.isPlaying, it.positionMs / 2000L) }
                 .distinctUntilChanged()
                 .collect {
-                    if (active && ws != null && playbackController.state.value.currentTrack != null) {
+                    if (active && playbackController.state.value.currentTrack != null) {
                         broadcastPlaybackState(playbackController.state.value)
                     }
                 }
@@ -120,9 +251,11 @@ class DeviceSyncManager(
         connectJob?.cancel()
         heartbeatJob?.cancel()
         stateBroadcastJob?.cancel()
+        restPollJob?.cancel()
         connectJob = null
         heartbeatJob = null
         stateBroadcastJob = null
+        restPollJob = null
         ws?.close(1000, "logout")
         ws = null
     }
@@ -314,32 +447,36 @@ class DeviceSyncManager(
     }
 
     fun broadcastPlaybackState(state: PlaybackState) {
-        val socket = ws ?: return
         val track = state.currentTrack ?: return
         val repeatStr = when (state.repeatMode) {
             RepeatMode.OFF -> "off"
             RepeatMode.ALL -> "all"
             RepeatMode.ONE -> "one"
         }
-        val frame = buildJsonObject {
-            put("type", "playback.state")
-            put(
-                "payload",
-                buildJsonObject {
-                    put("activeDeviceId", deviceId)
-                    put("trackId", track.id)
-                    put("title", track.title)
-                    put("artist", track.artistName)
-                    track.coverUrl?.let { put("coverUrl", it) }
-                    put("isPlaying", state.isPlaying)
-                    put("positionMs", state.positionMs)
-                    put("durationMs", state.durationMs)
-                    put("shuffle", state.shuffleEnabled)
-                    put("repeatMode", repeatStr)
-                    put("updatedAt", System.currentTimeMillis())
-                },
-            )
+        val statePayload = buildJsonObject {
+            put("activeDeviceId", deviceId)
+            put("trackId", track.id)
+            put("title", track.title)
+            put("artist", track.artistName)
+            track.coverUrl?.let { put("coverUrl", it) }
+            put("isPlaying", state.isPlaying)
+            put("positionMs", state.positionMs)
+            put("durationMs", state.durationMs)
+            put("shuffle", state.shuffleEnabled)
+            put("repeatMode", repeatStr)
+            put("updatedAt", System.currentTimeMillis())
         }
-        socket.send(frame.toString())
+        val socket = ws
+        if (socket != null) {
+            val frame = buildJsonObject {
+                put("type", "playback.state")
+                put("payload", statePayload)
+            }
+            socket.send(frame.toString())
+        } else {
+            scope.launch {
+                runCatching { api.postPlaybackState(statePayload) }
+            }
+        }
     }
 }
