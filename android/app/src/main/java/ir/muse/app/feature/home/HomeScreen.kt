@@ -216,6 +216,25 @@ fun HomeScreen(
                 }
             }
 
+            if (data.becauseYouListened.isNotEmpty() && !data.becauseSeedTitle.isNullOrBlank()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MuseSectionHeader(title = "چون به «${data.becauseSeedTitle}» گوش دادید")
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(data.becauseYouListened, key = { "byl_${it.id}" }) { track ->
+                                MuseTrackCard(
+                                    track = track,
+                                    onClick = { onPlayTrack(track, data.becauseYouListened) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (data.discoverWeekly.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

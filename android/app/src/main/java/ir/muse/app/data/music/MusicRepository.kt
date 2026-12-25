@@ -74,13 +74,27 @@ class MusicRepository(
             val recent = async { runCatching { api.getRecentlyPlayed().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
             val forYou = async { runCatching { api.getForYou().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
             val discover = async { runCatching { api.getDiscoverWeekly().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
+            val recentItems = recent.await()
+            val popularItems = popular.await()
+            val seedTrack = recentItems.firstOrNull() ?: popularItems.firstOrNull()
+            val similarItems = if (seedTrack != null) {
+                runCatching {
+                    api.getSimilarTracks(seedTrack.id).data.orEmpty()
+                        .filter { it.id != seedTrack.id }
+                        .map { it.toDomain() }
+                }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
             HomeFeed(
                 featured = featured.await(),
                 newReleases = newReleases.await(),
-                popular = popular.await(),
-                recentlyPlayed = recent.await(),
+                popular = popularItems,
+                recentlyPlayed = recentItems,
                 forYou = forYou.await(),
                 discoverWeekly = discover.await(),
+                becauseYouListened = similarItems,
+                becauseSeedTitle = if (similarItems.isNotEmpty()) seedTrack?.title else null,
             )
         }
     }
@@ -98,7 +112,9 @@ class MusicRepository(
                 .filter { it.text.isNotBlank() }
                 .map { LyricsLine(timeMs = (it.timeSeconds * 1000.0).toLong().coerceAtLeast(0L), text = it.text.trim()) }
             if (mapped.isNotEmpty()) {
-                val synced = dto.isSynced || dto.type.equals("lrc", ignoreCase = true) || mapped.any { it.timeMs > 0L }
+                val synced = !dto.type.equals("plain", ignoreCase = true) &&
+                    (dto.isSynced || dto.type.equals("lrc", ignoreCase = true)) &&
+                    mapped.any { it.timeMs > 0L }
                 val result = Lyrics(
                     trackId = trackId,
                     lines = mapped,

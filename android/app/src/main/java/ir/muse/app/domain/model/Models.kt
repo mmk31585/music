@@ -122,6 +122,8 @@ data class HomeFeed(
     val recentlyPlayed: List<Track> = emptyList(),
     val forYou: List<Track> = emptyList(),
     val discoverWeekly: List<Track> = emptyList(),
+    val becauseYouListened: List<Track> = emptyList(),
+    val becauseSeedTitle: String? = null,
 )
 
 data class SearchResults(

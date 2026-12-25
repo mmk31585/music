@@ -141,6 +141,12 @@ interface MusicApi {
     @GET("recommendations/discover-weekly")
     suspend fun getDiscoverWeekly(@Query("limit") limit: Int = 15): ApiEnvelope<List<TrackDto>>
 
+    @GET("recommendations/tracks/{trackId}/similar")
+    suspend fun getSimilarTracks(
+        @Path("trackId") trackId: String,
+        @Query("limit") limit: Int = 12,
+    ): ApiEnvelope<List<TrackDto>>
+
     @GET("recommendations/genre/{genre}")
     suspend fun getTracksByGenre(
         @Path("genre") genre: String,
