@@ -287,6 +287,14 @@ fun FullscreenPlayerScreen(
         state.positionMs
     }
 
+    val hasLyrics = remember(lyrics) { lyrics?.lines?.isNotEmpty() == true }
+
+    LaunchedEffect(lyricsLoading, hasLyrics, activeTab) {
+        if (!lyricsLoading && !hasLyrics && activeTab == PlayerTab.LYRICS) {
+            activeTab = PlayerTab.ARTWORK
+        }
+    }
+
     LaunchedEffect(track.id, lyricsRetryKey) {
         lyrics = null
         lyricsError = null
@@ -558,15 +566,20 @@ fun FullscreenPlayerScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(
                     onClick = { activeTab = if (activeTab == PlayerTab.LYRICS) PlayerTab.ARTWORK else PlayerTab.LYRICS },
+                    enabled = !lyricsLoading && hasLyrics,
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (activeTab == PlayerTab.LYRICS) accent.copy(alpha = 0.18f) else Color.Transparent),
+                        .background(if (activeTab == PlayerTab.LYRICS && hasLyrics) accent.copy(alpha = 0.18f) else Color.Transparent),
                 ) {
                     Icon(
                         Icons.Rounded.Lyrics,
-                        contentDescription = "متن آهنگ",
-                        tint = if (activeTab == PlayerTab.LYRICS) accent else TextSecondary,
+                        contentDescription = if (hasLyrics) "متن آهنگ" else "متن این آهنگ در دسترس نیست",
+                        tint = when {
+                            !lyricsLoading && !hasLyrics -> TextTertiary.copy(alpha = 0.35f)
+                            activeTab == PlayerTab.LYRICS -> accent
+                            else -> TextSecondary
+                        },
                     )
                 }
                 IconButton(

@@ -1,12 +1,18 @@
 package ir.muse.app.playback.service
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -45,19 +51,31 @@ class MusePlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val likedStates = mutableMapOf<String, Boolean>()
 
-    // Automatically bring up Samsung Music-style LockScreenPlayerActivity when phone locks while playing
-    private val screenOffReceiver = object : BroadcastReceiver() {
+    // Automatically bring up Samsung Music-style LockScreenPlayerActivity when phone locks while playing,
+    // even when Muse is in the background, using a silent full-screen intent notification (Android 10-15).
+    private val lockStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) {
-                val player = mediaSession?.player
-                if (player != null && player.isPlaying) {
-                    runCatching {
-                        startActivity(
-                            Intent(context, LockScreenPlayerActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            },
-                        )
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    val player = mediaSession?.player
+                    if (player != null && player.isPlaying) {
+                        val lockIntent = Intent(context, LockScreenPlayerActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                        }
+                        if (Settings.canDrawOverlays(context)) {
+                            // Allowed to launch directly over lock screen even from background (Samsung One UI / Android 10+)
+                            runCatching { context.startActivity(lockIntent) }
+                        } else {
+                            // Fallback: silent high-priority full-screen intent notification
+                            showLockScreenPlayerNotification(context, player)
+                            runCatching { context.startActivity(lockIntent) }
+                        }
                     }
+                }
+                Intent.ACTION_USER_PRESENT -> {
+                    cancelLockScreenPlayerNotification(context)
                 }
             }
         }
@@ -65,9 +83,68 @@ class MusePlaybackService : MediaSessionService() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "ir.muse.app.extra.OPEN_PLAYER"
+        const val LOCKSCREEN_CHANNEL_ID = "muse_lockscreen_player"
+        const val LOCKSCREEN_NOTIFICATION_ID = 4102
         private const val ACTION_TOGGLE_SHUFFLE = "ir.muse.app.action.TOGGLE_SHUFFLE"
         private const val ACTION_CYCLE_REPEAT = "ir.muse.app.action.CYCLE_REPEAT"
         private const val ACTION_TOGGLE_LIKE = "ir.muse.app.action.TOGGLE_LIKE"
+
+        fun cancelLockScreenPlayerNotification(context: Context) {
+            runCatching {
+                NotificationManagerCompat.from(context).cancel(LOCKSCREEN_NOTIFICATION_ID)
+            }
+        }
+    }
+
+    private fun ensureLockScreenChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(LOCKSCREEN_CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    LOCKSCREEN_CHANNEL_ID,
+                    "پخش‌کننده صفحه قفل",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "نمایش پخش‌کننده تمام‌صفحه هنگام قفل بودن گوشی و پخش موسیقی"
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun showLockScreenPlayerNotification(context: Context, player: Player) {
+        ensureLockScreenChannel()
+        val fullScreenIntent = Intent(context, LockScreenPlayerActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            context,
+            LOCKSCREEN_NOTIFICATION_ID,
+            fullScreenIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val title = player.currentMediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() } ?: "MUSE"
+        val artist = player.currentMediaItem?.mediaMetadata?.artist?.toString().orEmpty()
+        val notification = NotificationCompat.Builder(context, LOCKSCREEN_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(title)
+            .setContentText(artist)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .setContentIntent(fullScreenPendingIntent)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(LOCKSCREEN_NOTIFICATION_ID, notification)
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -95,8 +172,9 @@ class MusePlaybackService : MediaSessionService() {
         val sessionActivityIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, LockScreenPlayerActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            Intent(this, MainActivity::class.java).apply {
+                putExtra(EXTRA_OPEN_PLAYER, true)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -184,11 +262,22 @@ class MusePlaybackService : MediaSessionService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 updateCustomButtons(session)
             }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) {
+                    cancelLockScreenPlayerNotification(this@MusePlaybackService)
+                }
+            }
         })
 
+        ensureLockScreenChannel()
         updateCustomButtons(session)
         runCatching {
-            registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            registerReceiver(lockStateReceiver, filter)
         }
     }
 
@@ -241,7 +330,8 @@ class MusePlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(screenOffReceiver) }
+        cancelLockScreenPlayerNotification(this)
+        runCatching { unregisterReceiver(lockStateReceiver) }
         serviceScope.cancel()
         mediaSession?.run {
             player.release()

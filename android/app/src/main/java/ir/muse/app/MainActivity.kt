@@ -197,8 +197,8 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
         }
     }
 
-    LaunchedEffect(openPlayerSignal) {
-        if (openPlayerSignal > 0 && container.playbackController.state.value.currentTrack != null) {
+    LaunchedEffect(openPlayerSignal, currentTrackId) {
+        if (openPlayerSignal > 0 && currentTrackId != null) {
             showPlayer = true
         }
     }

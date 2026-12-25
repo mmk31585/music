@@ -106,6 +106,7 @@ import ir.muse.app.core.designsystem.formatDuration
 import ir.muse.app.data.music.LrcParser
 import ir.muse.app.domain.model.Lyrics
 import ir.muse.app.domain.model.RepeatMode
+import ir.muse.app.playback.service.MusePlaybackService
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -129,6 +130,7 @@ class LockScreenPlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MusePlaybackService.cancelLockScreenPlayerNotification(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(false)
@@ -344,9 +346,12 @@ private fun LockScreenPlayerScreen(
                             Text("متنی برای این آهنگ ثبت نشده است.", color = TextTertiary)
                         }
                     } else {
+                        val hasTimestamps = l.isSynced
                         val listState = rememberLazyListState()
-                        LaunchedEffect(liveIndex) {
-                            if (liveIndex >= 0) listState.animateScrollToItem((liveIndex - 2).coerceAtLeast(0))
+                        LaunchedEffect(liveIndex, hasTimestamps) {
+                            if (hasTimestamps && liveIndex >= 0) {
+                                listState.animateScrollToItem((liveIndex - 2).coerceAtLeast(0))
+                            }
                         }
                         LazyColumn(
                             state = listState,
@@ -355,18 +360,22 @@ private fun LockScreenPlayerScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             itemsIndexed(l.lines, key = { idx, line -> "${idx}_${line.timeMs}" }) { idx, line ->
-                                val isActive = idx == liveIndex
+                                val isActive = hasTimestamps && idx == liveIndex
                                 Text(
                                     text = line.text,
                                     style = LyricsLineStyle.copy(
                                         textDirection = TextDirection.Content,
                                         textAlign = TextAlign.Center,
                                     ),
-                                    color = if (isActive) accent else TextMuted,
+                                    color = when {
+                                        !hasTimestamps -> TextPrimary
+                                        isActive -> accent
+                                        else -> TextMuted
+                                    },
                                     fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable(enabled = l.isSynced) { controller.seekTo(line.timeMs) }
+                                        .clickable(enabled = hasTimestamps) { controller.seekTo(line.timeMs) }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
@@ -579,11 +588,19 @@ private fun LockScreenPlayerScreen(
                     tint = if (isLiked) accent else TextSecondary,
                 )
             }
-            IconButton(onClick = { overlay = if (overlay == LockOverlay.LYRICS) LockOverlay.NONE else LockOverlay.LYRICS }) {
+            val hasLyrics = currentLyrics?.lines?.isNotEmpty() == true
+            IconButton(
+                onClick = { overlay = if (overlay == LockOverlay.LYRICS) LockOverlay.NONE else LockOverlay.LYRICS },
+                enabled = hasLyrics,
+            ) {
                 Icon(
                     Icons.Rounded.Lyrics,
-                    contentDescription = "متن آهنگ",
-                    tint = if (overlay == LockOverlay.LYRICS) accent else TextSecondary,
+                    contentDescription = if (hasLyrics) "متن آهنگ" else "متن این آهنگ در دسترس نیست",
+                    tint = when {
+                        !hasLyrics -> TextTertiary.copy(alpha = 0.35f)
+                        overlay == LockOverlay.LYRICS -> accent
+                        else -> TextSecondary
+                    },
                 )
             }
             IconButton(onClick = { controller.cycleRepeatMode() }) {

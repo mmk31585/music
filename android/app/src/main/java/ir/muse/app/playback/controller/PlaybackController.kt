@@ -273,7 +273,16 @@ class PlaybackController(
 
     fun skipNext() {
         val mc = controller ?: return
-        if (mc.hasNextMediaItem()) mc.seekToNextMediaItem()
+        if (mc.hasNextMediaItem()) {
+            mc.seekToNextMediaItem()
+        } else if (mc.shuffleModeEnabled && mc.mediaItemCount > 1) {
+            // Pick a fresh random index other than the current track
+            val currentIdx = mc.currentMediaItemIndex
+            val candidates = (0 until mc.mediaItemCount).filter { it != currentIdx }
+            val nextIdx = candidates.randomOrNull() ?: return
+            mc.seekToDefaultPosition(nextIdx)
+            mc.play()
+        }
     }
 
     fun skipPrevious() {
@@ -282,12 +291,16 @@ class PlaybackController(
             mc.seekTo(0L)
         } else if (mc.hasPreviousMediaItem()) {
             mc.seekToPreviousMediaItem()
+        } else {
+            mc.seekTo(0L)
         }
     }
 
     fun toggleShuffle() {
         val mc = controller ?: return
-        mc.shuffleModeEnabled = !mc.shuffleModeEnabled
+        val next = !mc.shuffleModeEnabled
+        mc.shuffleModeEnabled = next
+        _state.update { it.copy(shuffleEnabled = next) }
     }
 
     fun cycleRepeatMode() {
