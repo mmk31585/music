@@ -1,4 +1,4 @@
-# Bug Registry (Updated — Quality Cycle 7)
+# Bug Registry (Final — Cycles 1–7 Closure)
 
 | ID | Severity | Area | Status | Evidence |
 |---|---|---|---|---|
@@ -10,4 +10,6 @@
 | `C4-BUG-001` | High (P1) | Listening Party Auth | **FIXED & VERIFIED** | `participant=403, unauth=401, missing=404, badStatus=400, badUuid=400` |
 | `C4-GAP-001` | Medium (P2) | Realtime Sync | **FIXED & VERIFIED** | `30/30` WS deliveries (`p50=3.44ms`) |
 | `C5-FIND-001` | Medium (P2) | Auth Refresh Reuse | **CLOSED (BY DESIGN)** | Bounded Redis grace + family revocation (`401`) |
-| `C7-FIND-001` | **Low (P3)** | Storage Outage HTTP Code | **OPEN (NEW)** | Upstream S3 `503` mapped to `404` on stream endpoint (no crash, no secret leak, recovered to `206`) |
+| `C7-FIND-001` | Low (P3) | Storage Outage HTTP Code | **FIXED & VERIFIED** | `player/handler.go` distinguishes `storage.ErrNotFound` (`404`) from upstream outages (`503`); covered by `TestStreamTrack_StatErrorsMapTo404And503` |
+
+*Zero open code bugs.*
