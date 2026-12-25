@@ -70,16 +70,16 @@ class MusicRepository(
         coroutineScope {
             val featured = async { runCatching { api.getFeatured().data?.items.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
             val newReleases = async { runCatching { api.getNewReleases().data?.items.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
-            val popular = async { runCatching { api.getPopular().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
-            val recent = async { runCatching { api.getRecentlyPlayed().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
-            val forYou = async { runCatching { api.getForYou().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
-            val discover = async { runCatching { api.getDiscoverWeekly().data.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
+            val popular = async { runCatching { api.getPopular().data?.items.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
+            val recent = async { runCatching { api.getRecentlyPlayed().data?.items.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
+            val forYou = async { runCatching { api.getForYou().data?.items.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
+            val discover = async { runCatching { api.getDiscoverWeekly().data?.tracks.orEmpty().map { it.toDomain() } }.getOrDefault(emptyList()) }
             val recentItems = recent.await()
             val popularItems = popular.await()
             val seedTrack = recentItems.firstOrNull() ?: popularItems.firstOrNull()
             val similarItems = if (seedTrack != null) {
                 runCatching {
-                    api.getSimilarTracks(seedTrack.id).data.orEmpty()
+                    api.getSimilarTracks(seedTrack.id).data?.items.orEmpty()
                         .filter { it.id != seedTrack.id }
                         .map { it.toDomain() }
                 }.getOrDefault(emptyList())

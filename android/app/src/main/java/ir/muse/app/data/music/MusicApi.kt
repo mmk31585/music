@@ -116,6 +116,11 @@ data class UpdatePlaylistBody(
 data class AddPlaylistTrackBody(@SerialName("track_id") val trackId: String)
 
 @Serializable
+data class DiscoverWeeklyDto(
+    val tracks: List<TrackDto> = emptyList(),
+)
+
+@Serializable
 data class ReorderPlaylistTrackBody(
     @SerialName("track_id") val trackId: String,
     @SerialName("new_position") val newPosition: Int,
@@ -130,28 +135,28 @@ interface MusicApi {
     suspend fun getNewReleases(@Query("limit") limit: Int = 15): ApiEnvelope<PagedTracksDto>
 
     @GET("tracks/popular")
-    suspend fun getPopular(@Query("limit") limit: Int = 15): ApiEnvelope<List<TrackDto>>
+    suspend fun getPopular(@Query("limit") limit: Int = 15): ApiEnvelope<PagedTracksDto>
 
     @GET("home/recently-played")
-    suspend fun getRecentlyPlayed(@Query("limit") limit: Int = 15): ApiEnvelope<List<TrackDto>>
+    suspend fun getRecentlyPlayed(@Query("limit") limit: Int = 15): ApiEnvelope<PagedTracksDto>
 
     @GET("recommendations/for-you")
-    suspend fun getForYou(@Query("limit") limit: Int = 15): ApiEnvelope<List<TrackDto>>
+    suspend fun getForYou(@Query("limit") limit: Int = 15): ApiEnvelope<PagedTracksDto>
 
     @GET("recommendations/discover-weekly")
-    suspend fun getDiscoverWeekly(@Query("limit") limit: Int = 15): ApiEnvelope<List<TrackDto>>
+    suspend fun getDiscoverWeekly(@Query("limit") limit: Int = 15): ApiEnvelope<DiscoverWeeklyDto>
 
-    @GET("recommendations/tracks/{trackId}/similar")
+    @GET("recommendations/similar/{trackId}")
     suspend fun getSimilarTracks(
         @Path("trackId") trackId: String,
         @Query("limit") limit: Int = 12,
-    ): ApiEnvelope<List<TrackDto>>
+    ): ApiEnvelope<PagedTracksDto>
 
     @GET("recommendations/genre/{genre}")
     suspend fun getTracksByGenre(
         @Path("genre") genre: String,
         @Query("limit") limit: Int = 20,
-    ): ApiEnvelope<List<TrackDto>>
+    ): ApiEnvelope<PagedTracksDto>
 
     // Player & Lyrics
     @GET("player/tracks/{id}")
