@@ -4,3 +4,6 @@
 [submodule "backend"]
 	path = backend
 	url = https://github.com/mmk31585/music-backend.git
+[submodule "android"]
+	path = android
+	url = https://github.com/mmk31585/android-music.git
