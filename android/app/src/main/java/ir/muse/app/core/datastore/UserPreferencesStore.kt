@@ -18,10 +18,12 @@ class UserPreferencesStore(private val context: Context) {
     private val recentSearchesKey = stringPreferencesKey("recent_searches")
     private val audioQualityKey = stringPreferencesKey("audio_quality")
     private val accentColorKey = stringPreferencesKey("accent_color")
+    private val hasSeenTourKey = booleanPreferencesKey("has_seen_tour")
 
     val isRtl: Flow<Boolean> = context.userPrefsStore.data.map { it[rtlKey] ?: true }
     val audioQuality: Flow<String> = context.userPrefsStore.data.map { it[audioQualityKey] ?: "auto" }
     val accentColor: Flow<String> = context.userPrefsStore.data.map { it[accentColorKey] ?: "turquoise" }
+    val hasSeenTour: Flow<Boolean> = context.userPrefsStore.data.map { it[hasSeenTourKey] ?: false }
     val recentSearches: Flow<List<String>> = context.userPrefsStore.data.map { prefs ->
         prefs[recentSearchesKey]
             ?.split("\u001F")
@@ -39,6 +41,10 @@ class UserPreferencesStore(private val context: Context) {
 
     suspend fun setAccentColor(accent: String) {
         context.userPrefsStore.edit { it[accentColorKey] = accent }
+    }
+
+    suspend fun setHasSeenTour(seen: Boolean) {
+        context.userPrefsStore.edit { it[hasSeenTourKey] = seen }
     }
 
     suspend fun addRecentSearch(query: String) {

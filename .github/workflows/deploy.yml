@@ -133,13 +133,16 @@ jobs:
           sudo apt-get install -y docker-compose curl jq
 
       - name: Configure SSH
-        if: ${{ secrets.DEPLOY_HOST != '' }}
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
         run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "No DEPLOY_HOST configured - skipping SSH configuration."
+            exit 0
+          fi
           mkdir -p ~/.ssh
           echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key

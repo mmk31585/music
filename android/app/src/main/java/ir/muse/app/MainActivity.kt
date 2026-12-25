@@ -92,6 +92,7 @@ import ir.muse.app.feature.detail.DetailScreen
 import ir.muse.app.feature.detail.DetailTarget
 import ir.muse.app.feature.home.HomeScreen
 import ir.muse.app.feature.library.LibraryScreen
+import ir.muse.app.feature.onboarding.WelcomeTourDialog
 import ir.muse.app.feature.player.FullscreenPlayerScreen
 import ir.muse.app.feature.player.MiniPlayerBar
 import ir.muse.app.feature.profile.ProfileScreen
@@ -148,6 +149,14 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
     val hasTrack = currentTrackId != null
     val isRtl by container.userPreferences.isRtl.collectAsState(initial = true)
     val accentName by container.userPreferences.accentColor.collectAsState(initial = "turquoise")
+    val hasSeenTour by container.userPreferences.hasSeenTour.collectAsState(initial = true)
+    var showTour by remember { mutableStateOf(false) }
+
+    LaunchedEffect(hasSeenTour, authState) {
+        if (!hasSeenTour && authState !is AuthState.Loading) {
+            showTour = true
+        }
+    }
 
     var activeTab by remember { mutableStateOf(MainTab.HOME) }
     var activeDetail by remember { mutableStateOf<DetailTarget?>(null) }
@@ -266,6 +275,14 @@ private fun MuseAppRoot(container: AppContainer, openPlayerSignal: Int) {
                     )
                 } else {
                     Box(modifier = Modifier.fillMaxSize().background(CanvasObsidian)) {
+                        if (showTour) {
+                            WelcomeTourDialog(
+                                onFinish = {
+                                    showTour = false
+                                    appScope.launch { container.userPreferences.setHasSeenTour(true) }
+                                },
+                            )
+                        }
                         if (showProfile && authedUser != null) {
                             ProfileScreen(
                                 user = authedUser,
