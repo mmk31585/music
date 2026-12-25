@@ -82,6 +82,7 @@ music/
 │   ├── contracts/              # Pinned openapi.json from backend
 │   ├── public/                 # Static assets
 │   ├── AGENT.md                # Frontend-specific agent notes
+│   ├── DESIGN.md               # Visual design system ("Tehran After Dark")
 │   ├── PERFORMANCE.md          # Performance guidelines
 │   ├── package.json
 │   ├── vite.config.ts
@@ -109,7 +110,7 @@ Anything under `frontend/` is owned by the frontend repo; do not edit it from he
 
 | Concern | Choice |
 |---|---|
-| Language | Go 1.25.9 |
+| Language | Go 1.27.4 (authoritative: `backend/go.mod`) |
 | HTTP framework | Gin 1.12 |
 | DB | PostgreSQL 17 (pgx + sqlx) |
 | Migrations | Goose |
@@ -325,19 +326,23 @@ Tests: table-driven with `testify`; DB tests via mocks/sqlmock or real Postgres 
 
 ## 11. State, docs map
 
-- `docs/agent/STATE.md` — phase completion, build state, current blockers (last updated 2026-07-09).
+- `docs/audit/` — Phase 1 technical, UX, security, performance & consolidated audit reports (`01`–`06`).
+- `docs/product-strategy/` — Phase 2 strategy, personas, scope & MVP PRD (`01`–`04`).
+- `docs/design/` — Phase 3 design direction, design system, tokens, components, IA, flows & screen specs (`01`–`06`).
+- `docs/implementation/` — Phase 4 execution plan, progress, decisions, test results & next refactor plan.
+- `docs/DECISIONS_AND_READINESS.md` — consolidated answers to technical & PO open questions.
+- `docs/agent/STATE.md` — backend phase completion, build state, current blockers.
 - `docs/agent/BACKLOG.md` — open issues/tasks.
-- `docs/agent/ux/` — UX journey specs and friction log.
 - `docs/codebase/*` — generated stack/structure/conventions/concerns/testing.
-- `docs/architecture/*` — aspirational microservices, DB, ops, services docs.
-- `docs/MASTER_PLAN.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE_REPOS.md`, `docs/ENGINEERING_OPERATING_SYSTEM.md` — product/strategy spine.
 - `docs/swagger.json` / `swagger.yaml` — API contract.
-- Frontend has its own `frontend/AGENTS.md` and `frontend/PERFORMANCE.md`.
+- Frontend has `frontend/AGENTS.md`, `frontend/DESIGN.md`, and `frontend/PERFORMANCE.md`.
 
-Current state highlights from `docs/agent/STATE.md`:
-- Go build/test/vet reported clean; Vue `npm run build` failed earlier due to environment/binary format (not code) — re-verify before release.
-- 12/12 planned phases marked complete; remaining items are MEDIUM/LOW concerns.
-- Known concerns live in `docs/codebase/CONCERNS.md` (frontend type-check, auth refresh contract, admin CRUD gaps, etc.).
+Verified Phase 4 invariants (2026-12-25):
+- Backend rate limiters (`RateLimitIP`, `RateLimitOptional`, `RateLimitPhone`) use a single atomic Redis Lua script (`INCR`+`PEXPIRE`+`PTTL`).
+- `AuthMiddleware` accepts `?token=` strictly on `/stream` and `/cover` routes (ordinary API routes reject `?token=` with 401).
+- `upload.Service.CreateDraft` uses collision-free `draft_<uuid>` PKs; `player.RegisterPrivateRoutes` is deleted; `StreamAdminTrack` supports `STREAM_MODE=redirect`.
+- Frontend `request-factory.ts` only forces logout on explicit account/session revocation `403` codes; default Axios timeout is `30000ms`; main JS bundle split to `1.2 MB` (`342.92 kB` gzip).
+- Design tokens follow Direction A ("Tehran After Dark": `#2DD4BF` turquoise + `#F59E0B` warm amber on obsidian surfaces).
 
 ## 12. Agent skills available in this environment
 
@@ -369,4 +374,4 @@ Stop and ask the human for:
 
 Maintenance: If a subsequent session discovers this file is stale or wrong (build commands changed, new env vars, new module), edit it in the same commit as the change. Keep this file under ~400 lines.
 
-Today's date: Sun Nov 22 2026
+Today's date: Fri Dec 25 2026
