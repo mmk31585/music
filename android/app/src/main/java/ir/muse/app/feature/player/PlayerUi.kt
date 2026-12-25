@@ -418,10 +418,32 @@ fun FullscreenPlayerScreen(
         )
     }
 
-    // Pull-down to dismiss offset (draw/layer phase — zero recomposition)
-    val dismissOffsetY = remember { Animatable(0f) }
-    // Swipe cover left/right offset with adjacent track peek
-    val coverDragX = remember(track.id) { Animatable(0f) }
+    // Pull-down to dismiss offset: synchronous float state read only in graphicsLayer
+    // (zero coroutine spawns per touch event, no flash-back during exit animation)
+    var isDismissDragging by remember { mutableStateOf(false) }
+    var dismissDragY by remember { mutableFloatStateOf(0f) }
+    val animatedDismissYState = animateFloatAsState(
+        targetValue = if (isDismissDragging) dismissDragY else dismissDragY,
+        animationSpec = if (isDismissDragging) {
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 10000f)
+        } else {
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+        },
+        label = "dismissY",
+    )
+
+    // Swipe cover left/right offset: synchronous float state (zero coroutine churn)
+    var isCoverDragging by remember(track.id) { mutableStateOf(false) }
+    var coverDragXRaw by remember(track.id) { mutableFloatStateOf(0f) }
+    val animatedCoverXState = animateFloatAsState(
+        targetValue = coverDragXRaw,
+        animationSpec = if (isCoverDragging) {
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 10000f)
+        } else {
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "coverX",
+    )
     val prevTrack = remember(state.queue, state.currentIndex) {
         state.queue.getOrNull(state.currentIndex - 1)
     }
@@ -438,26 +460,21 @@ fun FullscreenPlayerScreen(
 
     val headerDragModifier = Modifier.pointerInput(Unit) {
         detectVerticalDragGestures(
+            onDragStart = { isDismissDragging = true },
             onVerticalDrag = { _, dragAmount ->
-                coroutineScope.launch {
-                    val next = (dismissOffsetY.value + dragAmount).coerceAtLeast(0f)
-                    dismissOffsetY.snapTo(next)
-                }
+                dismissDragY = (dismissDragY + dragAmount).coerceAtLeast(0f)
             },
             onDragEnd = {
-                coroutineScope.launch {
-                    if (dismissOffsetY.value > 220f) {
-                        onDismiss()
-                        dismissOffsetY.snapTo(0f)
-                    } else {
-                        dismissOffsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
-                    }
+                isDismissDragging = false
+                if (dismissDragY > 180f) {
+                    onDismiss()
+                } else {
+                    dismissDragY = 0f
                 }
             },
             onDragCancel = {
-                coroutineScope.launch {
-                    dismissOffsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
-                }
+                isDismissDragging = false
+                dismissDragY = 0f
             },
         )
     }
@@ -466,7 +483,7 @@ fun FullscreenPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val dy = dismissOffsetY.value
+                val dy = if (isDismissDragging) dismissDragY else animatedDismissYState.value
                 translationY = dy
                 alpha = (1f - dy / 1400f).coerceIn(0.65f, 1f)
             }
@@ -608,7 +625,7 @@ fun FullscreenPlayerScreen(
                 when (tab) {
                     PlayerTab.ARTWORK -> {
                         // Artwork stays locked vertically; swipe left/right peeks & skips next/prev track; double-tap likes
-                        val dragPx = coverDragX.value
+                        val dragPx = if (isCoverDragging) coverDragXRaw else animatedCoverXState.value
                         val peekTrack = if (dragPx < -12f) nextTrack else if (dragPx > 12f) prevTrack else null
                         val peekLabel = if (dragPx < -12f) "بعدی" else "قبلی"
                         BoxWithConstraints(
@@ -633,36 +650,33 @@ fun FullscreenPlayerScreen(
                                 .pointerInput(track.id, nextTrack?.id, prevTrack?.id) {
                                     val threshold = size.width * 0.24f
                                     detectHorizontalDragGestures(
+                                        onDragStart = { isCoverDragging = true },
                                         onHorizontalDrag = { _, dragAmount ->
-                                            coroutineScope.launch {
-                                                val raw = coverDragX.value + dragAmount
-                                                val maxLeft = if (nextTrack != null) -size.width * 0.85f else -size.width * 0.14f
-                                                val maxRight = if (prevTrack != null) size.width * 0.85f else size.width * 0.14f
-                                                coverDragX.snapTo(raw.coerceIn(maxLeft, maxRight))
-                                            }
+                                            val raw = coverDragXRaw + dragAmount
+                                            val maxLeft = if (nextTrack != null) -size.width * 0.85f else -size.width * 0.14f
+                                            val maxRight = if (prevTrack != null) size.width * 0.85f else size.width * 0.14f
+                                            coverDragXRaw = raw.coerceIn(maxLeft, maxRight)
                                         },
                                         onDragEnd = {
-                                            val dx = coverDragX.value
-                                            coroutineScope.launch {
-                                                when {
-                                                    dx < -threshold && nextTrack != null -> {
-                                                        controller.skipNext()
-                                                        coverDragX.snapTo(0f)
-                                                    }
-                                                    dx > threshold && prevTrack != null -> {
-                                                        controller.skipPrevious()
-                                                        coverDragX.snapTo(0f)
-                                                    }
-                                                    else -> {
-                                                        coverDragX.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
-                                                    }
+                                            isCoverDragging = false
+                                            val dx = coverDragXRaw
+                                            when {
+                                                dx < -threshold && nextTrack != null -> {
+                                                    coverDragXRaw = 0f
+                                                    controller.skipNext()
+                                                }
+                                                dx > threshold && prevTrack != null -> {
+                                                    coverDragXRaw = 0f
+                                                    controller.skipPrevious()
+                                                }
+                                                else -> {
+                                                    coverDragXRaw = 0f
                                                 }
                                             }
                                         },
                                         onDragCancel = {
-                                            coroutineScope.launch {
-                                                coverDragX.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
-                                            }
+                                            isCoverDragging = false
+                                            coverDragXRaw = 0f
                                         },
                                     )
                                 },

@@ -21,8 +21,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -69,7 +78,23 @@ import ir.muse.app.domain.model.Track
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val quickGenres = listOf("پاپ", "سنتی", "رپ", "بی‌کلام", "راک", "الکترونیک", "جاز")
+private data class BrowseCategory(
+    val title: String,
+    val query: String,
+    val bgColor: Color,
+    val icon: ImageVector,
+)
+
+private val browseCategories = listOf(
+    BrowseCategory("پاپ فارسی", "پاپ", Color(0xFF0F766E), Icons.Rounded.MusicNote),
+    BrowseCategory("سنتی و اصیل", "سنتی", Color(0xFFB45309), Icons.Rounded.AutoAwesome),
+    BrowseCategory("رپ و هیپ‌هاپ", "رپ", Color(0xFF6D28D9), Icons.Rounded.GraphicEq),
+    BrowseCategory("بی‌کلام", "بی‌کلام", Color(0xFF0369A1), Icons.Rounded.Piano),
+    BrowseCategory("راک و آلترناتیو", "راک", Color(0xFFBE123C), Icons.Rounded.Headphones),
+    BrowseCategory("الکترونیک", "الکترونیک", Color(0xFF1D4ED8), Icons.Rounded.GraphicEq),
+    BrowseCategory("آرام و شبانه", "آرام", Color(0xFF334155), Icons.Rounded.Nightlight),
+    BrowseCategory("کلاسیک و جاز", "جاز", Color(0xFF4338CA), Icons.Rounded.Album),
+)
 
 private enum class SearchTab(val label: String) {
     ALL("همه"),
@@ -101,6 +126,13 @@ fun SearchScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var activeTab by remember { mutableStateOf(SearchTab.ALL) }
     var retryKey by remember { mutableIntStateOf(0) }
+    var suggestedTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        musicRepository.getHomeFeed().onSuccess { feed ->
+            suggestedTracks = feed.popular.ifEmpty { feed.featured }.take(8)
+        }
+    }
 
     LaunchedEffect(query, retryKey) {
         val trimmed = query.trim()
@@ -131,7 +163,7 @@ fun SearchScreen(
             .padding(top = 12.dp),
     ) {
         Text(
-            text = "جستجو",
+            text = "جستجو و مرور",
             style = MaterialTheme.typography.headlineSmall,
             color = TextPrimary,
             fontWeight = FontWeight.ExtraBold,
@@ -229,7 +261,7 @@ fun SearchScreen(
                                 ) {
                                     Text("جستجوهای اخیر", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
                                     TextButton(onClick = { scope.launch { userPreferences?.clearRecentSearches() } }) {
-                                        Text("پاک کردن", style = MaterialTheme.typography.labelSmall, color = Turquoise)
+                                        Text("پاک کردن", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                                 LazyRow(
@@ -243,10 +275,9 @@ fun SearchScreen(
                                             color = TextPrimary,
                                             modifier = Modifier
                                                 .clip(CircleShape)
-                                                .background(Surface2)
-                                                .border(1.dp, BorderSubtle, CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                 .clickable { query = item }
-                                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                .padding(horizontal = 16.dp, vertical = 10.dp),
                                         )
                                     }
                                 }
@@ -255,34 +286,58 @@ fun SearchScreen(
                     }
 
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MuseSectionHeader(title = "سبک‌ها و حال‌وهوا")
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                items(quickGenres, key = { "g_$it" }) { genre ->
+                        MuseSectionHeader(title = "مرور بر اساس سبک و حال‌وهوا")
+                    }
+
+                    items(browseCategories.chunked(2), key = { row -> row.joinToString { it.title } }) { pair ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            pair.forEach { cat ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(86.dp)
+                                        .clip(MaterialTheme.shapes.large)
+                                        .background(cat.bgColor)
+                                        .clickable { query = cat.query }
+                                        .padding(14.dp),
+                                ) {
                                     Text(
-                                        text = genre,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        text = cat.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color.White,
                                         fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.align(Alignment.TopStart),
+                                    )
+                                    Icon(
+                                        imageVector = cat.icon,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.28f),
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
-                                            .clickable { query = genre }
-                                            .padding(horizontal = 18.dp, vertical = 11.dp),
+                                            .size(40.dp)
+                                            .align(Alignment.BottomEnd),
                                     )
                                 }
                             }
                         }
                     }
 
-                    item {
-                        MuseEmptyState(
-                            title = "چه چیزی دوست داری بشنوی؟",
-                            subtitle = "نام آهنگ، هنرمند، آلبوم یا پلی‌لیست را جستجو کن",
-                        )
+                    if (suggestedTracks.isNotEmpty()) {
+                        item { MuseSectionHeader(title = "پیشنهادهای پرطرفدار") }
+                        items(suggestedTracks, key = { "sug_tr_${it.id}" }) { track ->
+                            MuseTrackRow(
+                                track = track,
+                                isActive = track.id == currentTrackId,
+                                onClick = { onPlayTrack(track, suggestedTracks) },
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -310,13 +365,24 @@ fun SearchScreen(
             }
 
             else -> {
+                data class SearchSuggestion(
+                    val label: String,
+                    val type: String,
+                    val id: String,
+                    val track: Track? = null,
+                )
                 val suggestions = remember(results, query) {
-                    val q = query.trim()
-                    buildList {
-                        results.artists.take(3).forEach { add(it.name) }
-                        results.albums.take(2).forEach { add(it.title) }
-                        results.tracks.take(3).forEach { add(it.title) }
-                    }.distinct().filter { it.isNotBlank() && !it.equals(q, ignoreCase = true) }.take(6)
+                    val q = query.trim().lowercase()
+                    val all = buildList {
+                        results.artists.forEach { add(SearchSuggestion(it.name, "artist", it.id)) }
+                        results.albums.forEach { add(SearchSuggestion(it.title, "album", it.id)) }
+                        results.tracks.forEach { add(SearchSuggestion(it.title, "track", it.id, it)) }
+                    }
+                    all
+                        .filter { it.label.isNotBlank() }
+                        .distinctBy { "${it.type}:${it.label.lowercase()}" }
+                        .sortedByDescending { it.label.lowercase().startsWith(q) }
+                        .take(8)
                 }
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 168.dp, top = 4.dp),
@@ -328,17 +394,41 @@ fun SearchScreen(
                                 contentPadding = PaddingValues(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(suggestions, key = { "sug_$it" }) { sug ->
-                                    Text(
-                                        text = sug,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                items(suggestions, key = { "sug_${it.type}_${it.id}" }) { sug ->
+                                    val icon = when (sug.type) {
+                                        "artist" -> Icons.Rounded.Headphones
+                                        "album" -> Icons.Rounded.Album
+                                        else -> Icons.Rounded.MusicNote
+                                    }
+                                    Row(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                            .clickable { query = sug }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    )
+                                            .clickable {
+                                                when (sug.type) {
+                                                    "artist" -> onOpenArtist(sug.id)
+                                                    "album" -> onOpenAlbum(sug.id)
+                                                    else -> sug.track?.let { onPlayTrack(it, results.tracks) } ?: run { query = sug.label }
+                                                }
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Text(
+                                            text = sug.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }
