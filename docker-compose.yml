@@ -133,12 +133,21 @@ services:
       backend:
         condition: service_healthy
 
-  ml:
+  ai-service:
     build:
-      context: ./moja-ml-service
+      context: ./ai-service
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-muse}:${POSTGRES_PASSWORD:-muse}@postgres:5432/${POSTGRES_DB:-muse}?sslmode=disable
+      REDIS_ADDR: redis:6379
+      DB_SCHEMA: intelligence
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "8000:8000"
 
