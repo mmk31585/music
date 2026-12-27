@@ -1,0 +1,13 @@
+primary_keyword,language,search_intent,landing_page,priority,verified_volume,notes
+پخش آنلاین موسیقی فارسی,fa,commercial,/,high,unverified_no_gsc_access,Primary homepage target
+پلتفرم موسیقی فارسی,fa,commercial,/,high,unverified_no_gsc_access,Brand & category positioning
+کشف موسیقی جدید,fa,informational,/explore,high,unverified_no_gsc_access,Explore discovery hub
+پیشنهاد هوشمند موسیقی,fa,commercial,/ai/mood-explorer,high,unverified_no_gsc_access,AI Mood Explorer differentiator
+موزیک آرامش‌بخش,fa,informational,/ai/mood-explorer,medium,unverified_no_gsc_access,Mood-based landing intent
+موزیک پرانرژی,fa,informational,/ai/mood-explorer,medium,unverified_no_gsc_access,Workout/energy mood intent
+موزیک تمرکز و مطالعه,fa,informational,/ai/mood-explorer,medium,unverified_no_gsc_access,Study/focus mood intent
+آهنگ‌های محبوب فارسی,fa,informational,/recommendations/popular,high,unverified_no_gsc_access,Popular chart hub
+جدیدترین آهنگ‌های فارسی,fa,informational,/recommendations/recent,high,unverified_no_gsc_access,New releases hub
+Persian music streaming,en,commercial,/,medium,unverified_no_gsc_access,English diaspora audience
+discover Persian music,en,informational,/explore,medium,unverified_no_gsc_access,English discovery query
+MUSE music app,en,navigational,/,high,unverified_no_gsc_access,Brand query
