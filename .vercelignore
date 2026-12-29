@@ -7,9 +7,11 @@ bin/
 log/
 tmp/
 uploads/
-docs/
+/docs/
 
 # Local backend build/runtime artifacts (keep backend/docs for swaggo import)
+!backend/docs/
+!backend/docs/**
 backend/api
 backend/worker
 backend/bin/
